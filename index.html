@@ -77,7 +77,7 @@
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <span>💰 Мой баланс</span>
-            <span class="balance" id="userBalance">15,200 $</span>
+            <span class="balance" id="userBalance">Загрузка...</span>
         </div>
         <div style="display: flex; gap: 10px; margin-top: 12px;">
             <button class="btn btn-gold" style="flex:1;" onclick="buyStars()">⭐ Купить за Звёзды</button>
@@ -153,103 +153,208 @@
     </div>
 
     <script>
-        // ============================================================
-        // 1. ИНИЦИАЛИЗАЦИЯ: данные из Telegram WebApp
-        // ============================================================
-        let tg = window.Telegram?.WebApp || { initDataUnsafe: { user: { id: 1, username: 'admin' } } };
-        let user = tg.initDataUnsafe.user || { id: 1, username: 'admin' };
-        let balance = 15200; // Для примера. В реальности — запрос к серверу
+        // ================================================
+        // 1. НАСТРОЙКИ И ИНИЦИАЛИЗАЦИЯ
+        // ================================================
+        const SERVER_URL = 'https://telegram-game-api--a76336073.replit.app';
+        let tg = window.Telegram?.WebApp || { initDataUnsafe: { user: { id: 1, username: 'guest' } } };
+        let user = tg.initDataUnsafe.user || { id: 1, username: 'guest' };
+        let username = user.username || 'guest';
+        let balance = 0;
 
-        // Показываем баланс
-        document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+        // Загрузить баланс с сервера
+        async function loadBalance() {
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/balance?username=${username}`);
+                const data = await resp.json();
+                balance = data.balance;
+                document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+            } catch (e) {
+                console.error('Ошибка загрузки баланса:', e);
+                document.getElementById('userBalance').innerText = 'Ошибка';
+            }
+        }
 
-        // Показываем админку, если это вы (по ID или username)
+        // Обновить баланс на сервере
+        async function updateBalanceOnServer(amount) {
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/update_balance`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username, amount})
+                });
+                const data = await resp.json();
+                balance = data.balance;
+                document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+                return data;
+            } catch (e) {
+                console.error('Ошибка обновления баланса:', e);
+                alert('Ошибка соединения с сервером!');
+                return null;
+            }
+        }
+
+        // Загружаем баланс при открытии
+        loadBalance();
+
+        // Показываем админку, если это вы
         if (user.username === 'admin' || user.id === 123456789) {
             document.getElementById('adminPanel').style.display = 'block';
         } else {
             document.getElementById('adminPanel').style.display = 'none';
         }
 
-        // ============================================================
+        // ================================================
         // 2. ОСНОВНЫЕ ФУНКЦИИ
-        // ============================================================
+        // ================================================
 
         // Покупка за звёзды
-        function buyStars() {
-            // В реальности здесь вызов Telegram Stars API
-            let amount = prompt('Сколько $ купить? (1$ = 10 Stars)', '1000');
-            if (amount) {
-                balance += parseInt(amount);
-                updateBalance();
-                alert(`✅ Куплено ${amount} $ за звёзды!`);
+        async function buyStars() {
+            let stars = prompt('Сколько звезд потратить? (1 звезда = 100 $)', '10');
+            if (stars) {
+                try {
+                    const resp = await fetch(`${SERVER_URL}/api/buy_stars`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({username, stars: parseInt(stars)})
+                    });
+                    const data = await resp.json();
+                    balance = data.balance;
+                    document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+                    alert(data.message);
+                } catch (e) {
+                    alert('Ошибка соединения с сервером!');
+                }
             }
         }
 
         // Игры
-        function playGame(game) {
+        async function playGame(game) {
             let bet = prompt('Ваша ставка в $:', '100');
             if (!bet) return;
+            
             let win = Math.random() > 0.5 ? parseInt(bet) * 2 : -parseInt(bet);
-            balance += win;
-            updateBalance();
+            await updateBalanceOnServer(win);
             alert(win > 0 ? `🎉 Вы выиграли ${win} $!` : `😞 Вы проиграли ${Math.abs(win)} $`);
         }
 
         // Работа
-        function work() {
-            let salary = 500 + Math.floor(Math.random() * 300);
-            balance += salary;
-            updateBalance();
-            alert(`💼 Вы получили зарплату ${salary} $`);
+        async function work() {
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/work`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username})
+                });
+                const data = await resp.json();
+                balance = data.balance;
+                document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+                alert(`💼 Вы получили зарплату ${data.salary} $`);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
         // Перевод
-        function transfer() {
-            let user = document.getElementById('transferUser').value;
+        async function transfer() {
+            let receiver = document.getElementById('transferUser').value;
             let amount = parseInt(document.getElementById('transferAmount').value);
-            if (!user || !amount) return alert('Заполните все поля!');
-            if (amount > balance) return alert('Недостаточно средств!');
-            balance -= amount;
-            updateBalance();
-            alert(`📤 Переведено ${amount} $ пользователю @${user}`);
+            if (!receiver || !amount) return alert('Заполните все поля!');
+            
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/transfer`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({sender: username, receiver, amount})
+                });
+                const data = await resp.json();
+                if (data.error) return alert(data.error);
+                balance = data.balance;
+                document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+                alert(data.message);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
-        // ============================================================
+        // ================================================
         // 3. АДМИН-ФУНКЦИИ (только для вас)
-        // ============================================================
+        // ================================================
 
-        function adminGive() {
-            let user = document.getElementById('adminUser').value || 'игроку';
+        async function adminGive() {
+            let user = document.getElementById('adminUser').value || 'guest';
             let amount = parseInt(document.getElementById('adminAmount').value) || 1000;
-            alert(`✅ Выдали ${amount} $ пользователю ${user}`);
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/admin/give`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: user, amount})
+                });
+                const data = await resp.json();
+                alert(data.message);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
-        function adminTake() {
-            let user = document.getElementById('adminUser').value || 'игрока';
+        async function adminTake() {
+            let user = document.getElementById('adminUser').value || 'guest';
             let amount = parseInt(document.getElementById('adminAmount').value) || 1000;
-            alert(`❌ Забрали ${amount} $ у ${user}`);
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/admin/take`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: user, amount})
+                });
+                const data = await resp.json();
+                alert(data.message || data.error);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
-        function adminGiveBusiness() {
-            let user = document.getElementById('adminBusinessUser').value || 'игроку';
-            let type = document.getElementById('adminBusinessType').value;
-            alert(`✅ Выдали бизнес ${type} пользователю ${user}`);
+        async function adminGiveBusiness() {
+            let user = document.getElementById('adminBusinessUser').value || 'guest';
+            let biz = document.getElementById('adminBusinessType').value;
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/admin/give_business`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: user, business: biz})
+                });
+                const data = await resp.json();
+                alert(data.message);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
-        function adminTakeBusiness() {
-            let user = document.getElementById('adminBusinessUser').value || 'игрока';
-            alert(`❌ Забрали бизнес у ${user}`);
+        async function adminTakeBusiness() {
+            let user = document.getElementById('adminBusinessUser').value || 'guest';
+            let biz = document.getElementById('adminBusinessType').value;
+            try {
+                const resp = await fetch(`${SERVER_URL}/api/admin/take_business`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: user, business: biz})
+                });
+                const data = await resp.json();
+                alert(data.message || data.error);
+            } catch (e) {
+                alert('Ошибка соединения с сервером!');
+            }
         }
 
         function createPromo() {
             let code = document.getElementById('promoCode').value || 'NEWPROMO';
             let reward = document.getElementById('promoReward').value || 5000;
-            alert(`🎫 Промокод "${code}" создан! Награда: ${reward} $`);
+            alert(`🎫 Промокод "${code}" создан! Награда: ${reward} $\n(пока только локально)`);
         }
 
-        // ============================================================
+        // ================================================
         // 4. ЧАТ
-        // ============================================================
+        // ================================================
+
         function sendChat() {
             let input = document.getElementById('chatInput');
             let msg = input.value.trim();
@@ -258,21 +363,19 @@
             chat.innerHTML += `<p><b>Вы:</b> ${msg}</p>`;
             input.value = '';
             chat.scrollTop = chat.scrollHeight;
-            // В реальности — отправка на сервер
         }
 
-        // Обновление баланса на экране
+        // Обновление баланса на экране (локальное, для совместимости)
         function updateBalance() {
             document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
-            // В реальности — POST-запрос на сервер для сохранения
         }
 
-        // ============================================================
+        // ================================================
         // 5. ЗАГРУЗКА БИЗНЕСОВ
-        // ============================================================
+        // ================================================
+
         function loadBusinesses() {
             let list = document.getElementById('businessList');
-            // Пример
             list.innerHTML = `
                 <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #222;">
                     <span>☕ Кафе</span>
@@ -289,8 +392,8 @@
         // Уведомление, что WebApp загружен
         if (window.Telegram?.WebApp) {
             Telegram.WebApp.ready();
-            Telegram.WebApp.expand(); // На весь экран
+            Telegram.WebApp.expand();
         }
     </script>
 </body>
-</html>
+                </html>
