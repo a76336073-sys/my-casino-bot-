@@ -156,15 +156,6 @@
             color: #55efc4;
             font-weight: 600;
         }
-        .status-dot {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-        .status-online { background: #55efc4; }
-        .status-offline { background: #d63031; }
         .footer-text {
             text-align: center;
             color: #444;
@@ -203,7 +194,6 @@
 <body>
     <div class="container">
 
-        <!-- Тост для уведомлений -->
         <div id="toast" class="toast"></div>
 
         <!-- ===== БАЛАНС ===== -->
@@ -316,9 +306,9 @@
 
     <script>
         // ================================================================
-        // НАСТРОЙКИ
+        // НАСТРОЙКИ - ЗДЕСЬ ВСТАВЛЕНА РАБОЧАЯ ССЫЛКА
         // ================================================================
-        const SERVER_URL = 'https://casino-server-production.up.railway.app';
+        const SERVER_URL = 'https://casino-server-1.onrender.com';
         const tg = window.Telegram?.WebApp || { initDataUnsafe: { user: { id: 1, username: 'guest' } } };
         const user = tg.initDataUnsafe.user || { id: 1, username: 'guest' };
         const username = user.username || 'guest';
@@ -570,7 +560,6 @@
             chat.innerHTML += `<p><span class="msg-user">👤 Вы:</span> ${msg}</p>`;
             input.value = '';
             chat.scrollTop = chat.scrollHeight;
-            // Ответ бота (для красоты)
             setTimeout(() => {
                 const botReplies = ['👍', '😄', '🎰 Удачи!', '💪 Круто!', '🔥 Погнали!', '💰 Жми на игры!'];
                 const reply = botReplies[Math.floor(Math.random() * botReplies.length)];
@@ -599,4 +588,4 @@
         }
     </script>
 </body>
-    </html>
+</html>
