@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Казино и Бизнес</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui; }
+        body {
+            background: #0a0a1a;
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .card {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .balance {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .btn {
+            background: #2a2a4a;
+            border: none;
+            color: #fff;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background: #6c5ce7; }
+        .btn-success { background: #00b894; }
+        .btn-danger { background: #d63031; }
+        .btn-gold { background: #fdcb6e; color: #000; }
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            background: #0a0a1a;
+            color: #fff;
+            font-size: 16px;
+            margin: 8px 0;
+        }
+        .admin-section {
+            border-top: 2px solid #333;
+            margin-top: 20px;
+            padding-top: 20px;
+        }
+        .badge {
+            background: #d63031;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== ШАПКА С БАЛАНСОМ ===== -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span>💰 Мой баланс</span>
+            <span class="balance" id="userBalance">15,200 $</span>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 12px;">
+            <button class="btn btn-gold" style="flex:1;" onclick="buyStars()">⭐ Купить за Звёзды</button>
+        </div>
+    </div>
+
+    <!-- ===== ИГРЫ ===== -->
+    <div class="card">
+        <h3>🎰 Игры</h3>
+        <div class="btn-grid">
+            <button class="btn btn-primary" onclick="playGame('slots')">🎰 Слоты</button>
+            <button class="btn btn-primary" onclick="playGame('poker')">♠️ Покер</button>
+            <button class="btn btn-primary" onclick="playGame('roulette')">🎡 Рулетка</button>
+            <button class="btn btn-primary" onclick="playGame('dice')">🎲 Кости</button>
+        </div>
+    </div>
+
+    <!-- ===== БИЗНЕСЫ ===== -->
+    <div class="card">
+        <h3>🏢 Мои бизнесы</h3>
+        <div id="businessList">
+            <p style="color:#888; font-size:14px;">Загрузка...</p>
+        </div>
+        <button class="btn btn-success" style="width:100%; margin-top:10px;" onclick="work()">💼 Пойти работать (+500$)</button>
+    </div>
+
+    <!-- ===== ПЕРЕВОДЫ ===== -->
+    <div class="card">
+        <h3>📤 Перевести деньги</h3>
+        <input class="input-field" id="transferUser" placeholder="Юзернейм (без @)">
+        <input class="input-field" id="transferAmount" type="number" placeholder="Сумма">
+        <button class="btn btn-gold" style="width:100%;" onclick="transfer()">Отправить</button>
+    </div>
+
+    <!-- ===== АДМИН-ПАНЕЛЬ (видна только вам) ===== -->
+    <div class="card admin-section" id="adminPanel">
+        <h3>🔐 Админ-панель <span class="badge">Только для вас</span></h3>
+        
+        <p style="margin: 10px 0 6px;">Выдать/Списать баксы</p>
+        <input class="input-field" id="adminUser" placeholder="Юзернейм">
+        <input class="input-field" id="adminAmount" type="number" placeholder="Сумма">
+        <div style="display:flex; gap:10px;">
+            <button class="btn btn-success" style="flex:1;" onclick="adminGive()">➕ Выдать</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="adminTake()">➖ Забрать</button>
+        </div>
+
+        <p style="margin: 16px 0 6px;">Управление бизнесом</p>
+        <input class="input-field" id="adminBusinessUser" placeholder="Кому дать бизнес">
+        <select class="input-field" id="adminBusinessType">
+            <option value="cafe">☕ Кафе</option>
+            <option value="factory">🏭 Завод</option>
+            <option value="bank">🏦 Банк</option>
+        </select>
+        <div style="display:flex; gap:10px;">
+            <button class="btn btn-success" style="flex:1;" onclick="adminGiveBusiness()">✅ Дать бизнес</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="adminTakeBusiness()">❌ Забрать</button>
+        </div>
+
+        <p style="margin: 16px 0 6px;">Создать промокод</p>
+        <input class="input-field" id="promoCode" placeholder="Введите код (например SUMMER2026)">
+        <input class="input-field" id="promoReward" type="number" placeholder="Сумма награды">
+        <button class="btn btn-gold" style="width:100%;" onclick="createPromo()">🎫 Создать промокод</button>
+    </div>
+
+    <!-- ===== ЧАТ ===== -->
+    <div class="card">
+        <h3>💬 Чат</h3>
+        <div id="chatMessages" style="height:100px; overflow-y:auto; background:#0a0a1a; border-radius:12px; padding:10px; margin-bottom:8px;">
+            <p style="color:#666; font-size:14px;">Добро пожаловать в чат!</p>
+        </div>
+        <input class="input-field" id="chatInput" placeholder="Напишите сообщение...">
+        <button class="btn btn-primary" style="width:100%;" onclick="sendChat()">Отправить</button>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. ИНИЦИАЛИЗАЦИЯ: данные из Telegram WebApp
+        // ============================================================
+        let tg = window.Telegram?.WebApp || { initDataUnsafe: { user: { id: 1, username: 'admin' } } };
+        let user = tg.initDataUnsafe.user || { id: 1, username: 'admin' };
+        let balance = 15200; // Для примера. В реальности — запрос к серверу
+
+        // Показываем баланс
+        document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+
+        // Показываем админку, если это вы (по ID или username)
+        if (user.username === 'admin' || user.id === 123456789) {
+            document.getElementById('adminPanel').style.display = 'block';
+        } else {
+            document.getElementById('adminPanel').style.display = 'none';
+        }
+
+        // ============================================================
+        // 2. ОСНОВНЫЕ ФУНКЦИИ
+        // ============================================================
+
+        // Покупка за звёзды
+        function buyStars() {
+            // В реальности здесь вызов Telegram Stars API
+            let amount = prompt('Сколько $ купить? (1$ = 10 Stars)', '1000');
+            if (amount) {
+                balance += parseInt(amount);
+                updateBalance();
+                alert(`✅ Куплено ${amount} $ за звёзды!`);
+            }
+        }
+
+        // Игры
+        function playGame(game) {
+            let bet = prompt('Ваша ставка в $:', '100');
+            if (!bet) return;
+            let win = Math.random() > 0.5 ? parseInt(bet) * 2 : -parseInt(bet);
+            balance += win;
+            updateBalance();
+            alert(win > 0 ? `🎉 Вы выиграли ${win} $!` : `😞 Вы проиграли ${Math.abs(win)} $`);
+        }
+
+        // Работа
+        function work() {
+            let salary = 500 + Math.floor(Math.random() * 300);
+            balance += salary;
+            updateBalance();
+            alert(`💼 Вы получили зарплату ${salary} $`);
+        }
+
+        // Перевод
+        function transfer() {
+            let user = document.getElementById('transferUser').value;
+            let amount = parseInt(document.getElementById('transferAmount').value);
+            if (!user || !amount) return alert('Заполните все поля!');
+            if (amount > balance) return alert('Недостаточно средств!');
+            balance -= amount;
+            updateBalance();
+            alert(`📤 Переведено ${amount} $ пользователю @${user}`);
+        }
+
+        // ============================================================
+        // 3. АДМИН-ФУНКЦИИ (только для вас)
+        // ============================================================
+
+        function adminGive() {
+            let user = document.getElementById('adminUser').value || 'игроку';
+            let amount = parseInt(document.getElementById('adminAmount').value) || 1000;
+            alert(`✅ Выдали ${amount} $ пользователю ${user}`);
+        }
+
+        function adminTake() {
+            let user = document.getElementById('adminUser').value || 'игрока';
+            let amount = parseInt(document.getElementById('adminAmount').value) || 1000;
+            alert(`❌ Забрали ${amount} $ у ${user}`);
+        }
+
+        function adminGiveBusiness() {
+            let user = document.getElementById('adminBusinessUser').value || 'игроку';
+            let type = document.getElementById('adminBusinessType').value;
+            alert(`✅ Выдали бизнес ${type} пользователю ${user}`);
+        }
+
+        function adminTakeBusiness() {
+            let user = document.getElementById('adminBusinessUser').value || 'игрока';
+            alert(`❌ Забрали бизнес у ${user}`);
+        }
+
+        function createPromo() {
+            let code = document.getElementById('promoCode').value || 'NEWPROMO';
+            let reward = document.getElementById('promoReward').value || 5000;
+            alert(`🎫 Промокод "${code}" создан! Награда: ${reward} $`);
+        }
+
+        // ============================================================
+        // 4. ЧАТ
+        // ============================================================
+        function sendChat() {
+            let input = document.getElementById('chatInput');
+            let msg = input.value.trim();
+            if (!msg) return;
+            let chat = document.getElementById('chatMessages');
+            chat.innerHTML += `<p><b>Вы:</b> ${msg}</p>`;
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+            // В реальности — отправка на сервер
+        }
+
+        // Обновление баланса на экране
+        function updateBalance() {
+            document.getElementById('userBalance').innerText = balance.toLocaleString() + ' $';
+            // В реальности — POST-запрос на сервер для сохранения
+        }
+
+        // ============================================================
+        // 5. ЗАГРУЗКА БИЗНЕСОВ
+        // ============================================================
+        function loadBusinesses() {
+            let list = document.getElementById('businessList');
+            // Пример
+            list.innerHTML = `
+                <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #222;">
+                    <span>☕ Кафе</span>
+                    <span style="color:#00b894;">+250$/час</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding:8px 0;">
+                    <span>🏭 Завод</span>
+                    <span style="color:#00b894;">+750$/час</span>
+                </div>
+            `;
+        }
+        loadBusinesses();
+
+        // Уведомление, что WebApp загружен
+        if (window.Telegram?.WebApp) {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand(); // На весь экран
+        }
+    </script>
+</body>
+</html>
